@@ -1,0 +1,5 @@
+design,contrast,df,detectable,power,false_positives,false_positives_without_whole_plots
+48 plots,nitrogen: n0 - n1,6,1.19,80.9,4.38,16.8
+48 plots,variety: v0 - v1,27,0.712,80.2,4.99,2.64
+38 plots left,nitrogen: n0 - n1,6.21,1.31,81,4.32,13.5
+38 plots left,variety: v0 - v1,18,0.859,80.7,5.12,2.98

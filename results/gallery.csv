@@ -1,0 +1,24 @@
+design,check,result,message
+split_plot,full_rank,pass,
+split_plot,variances,pass,
+split_plot,estimable[nitrogen],pass,
+split_plot,estimable[variety],pass,
+split_plot,estimable[nitrogen:variety],pass,
+split_plot,connected[variety/block],pass,
+split_plot,vif_below[2],pass,
+split_plot,error_df[nitrogen],pass,
+split_plot,error_df[variety],pass,
+split_plot,detects[nitrogen],pass,
+split_plot,detects[variety],pass,
+chambers,full_rank,pass,
+chambers,variances,fail,"the variances of chamber, residual cannot be separated"
+chambers,estimable[temperature],pass,
+chambers,error_df[temperature],fail,temperature: cold - warm has 0 error degrees of freedom < 5; its error variance cannot be estimated
+half_fraction,full_rank,pass,
+half_fraction,not_aliased[A:C],pass,
+half_fraction,not_aliased[B:C],pass,
+half_fraction,not_aliased[A:B:C],fail,"D:E is biased by +1 x A:B:C, which is not fitted"
+half_fraction,detects[A],pass,
+lost_plots,estimable[nitrogen],fail,"not estimable (2 of 3): nitrogen: n0 - n1, nitrogen: n0 - n2   because no unit has nitrogen=n0 and variety=v3"
+lost_plots,estimable[variety],fail,"not estimable (3 of 6): variety: v0 - v3, variety: v1 - v3, variety: v2 - v3   because no unit has nitrogen=n0 and variety=v3"
+lost_plots,estimable[variety: v0 - v1],pass,

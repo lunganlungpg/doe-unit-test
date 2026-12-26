@@ -1,0 +1,26 @@
+# Four blocks, nitrogen on whole plots, varieties on subplots.
+design = "split_plot.csv"
+fixed = "nitrogen * variety"
+random = ["block", "block:nitrogen"]
+
+[sigma]                      # expected standard deviations, t/ha
+block = 0.5
+"block:nitrogen" = 0.4
+residual = 0.6
+
+[check]
+full_rank = true
+variances = true
+estimable = true             # every comparison of every effect
+vif_below = 2
+
+[check.connected]
+variety = "block"
+
+[check.error_df]             # smallest acceptable error degrees of freedom
+nitrogen = 6
+variety = 20
+
+[check.detects]              # differences that must be found with 80 % power
+nitrogen = 1.25
+variety = 0.75

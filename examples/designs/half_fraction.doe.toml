@@ -1,0 +1,14 @@
+# Five factors in 16 runs with E = ABCD. All pairs of factors are clear of each other,
+# but D:E carries the name of A:B:C.
+design = "half_fraction.csv"
+fixed = "A + B + C + D + E + A:B + D:E"
+
+[sigma]
+residual = 1
+
+[check]
+full_rank = true
+not_aliased = ["A:C", "B:C", "A:B:C"]
+
+[check.detects]
+A = 1.7

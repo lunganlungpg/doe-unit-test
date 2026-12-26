@@ -1,0 +1,12 @@
+# Twenty pots in each of two growth chambers, one temperature per chamber.
+design = "chambers.csv"
+fixed = "temperature"
+random = ["chamber"]
+
+[check]
+full_rank = true
+variances = true
+estimable = true
+
+[check.error_df]
+temperature = 5

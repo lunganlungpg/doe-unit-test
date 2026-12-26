@@ -1,0 +1,12 @@
+# The split plot after a flood: one variety is gone from all whole plots with n0.
+design = "lost_plots.csv"
+fixed = "nitrogen * variety"
+random = ["block", "block:nitrogen"]
+
+[sigma]
+block = 0.5
+"block:nitrogen" = 0.4
+residual = 0.6
+
+[check]
+estimable = ["nitrogen", "variety", "variety: v0 - v1"]
