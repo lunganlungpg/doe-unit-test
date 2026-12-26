@@ -196,3 +196,29 @@ def test_pytest_collects_the_specification(files, pytester):
     result = pytester.runpytest("-p", "doeunit.plugin")
     result.assert_outcomes(passed=6, failed=1)
     result.stdout.fnmatch_lines(["*6 error degrees of freedom < 7*"])
+
+
+@pytest.mark.parametrize(
+    "text,message",
+    [
+        ("variety,depth\na,10\nb,20\na,\nb,40\n", "line 4: 'depth' is empty"),
+        ("variety,depth\na,10\n,20\n", "line 3: 'variety' is empty"),
+        ("variety,depth\na,10\nb\n", "line 3: 'depth' is empty"),
+        ("variety,depth\na,10\nb,NA\n", "line 3: 'depth' is a column of numbers"),
+        ("variety,depth\na,10,7\n", "more cells than the header"),
+    ],
+)
+def test_gaps_in_the_table_are_reported(tmp_path, text, message):
+    """An empty cell turned a covariate into a factor, and the checks were for another model."""
+    f = tmp_path / "plan.csv"
+    f.write_text(text)
+    with pytest.raises(ValueError, match=message):
+        d.read_table(f)
+
+
+def test_columns_keep_their_kind(tmp_path):
+    f = tmp_path / "plan.csv"
+    f.write_text("variety,depth,code\nNA,10,1\nb,2.5,x2\n")
+    t = d.read_table(f)
+    assert t["depth"].dtype.kind == "f" and t["depth"].tolist() == [10, 2.5]
+    assert t["variety"].tolist() == ["NA", "b"] and t["code"].tolist() == ["1", "x2"]
