@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doe-unit-test"
+version = "0.1.0"
+description = "Unit tests for experimental designs"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Lunganlung P. G." }]
+license = "MIT"
+keywords = ["experimental design", "unit testing", "estimability", "mixed models", "pseudoreplication", "power analysis"]
+dependencies = ["numpy>=2.0", "scipy>=1.14"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff==0.17.8", "matplotlib>=3.9"]
+
+[project.urls]
+Homepage = "https://lunganlungpg.github.io/doe-unit-test/"
+Source = "https://github.com/lunganlungpg/doe-unit-test"
+
+[project.scripts]
+doe-check = "doeunit.spec:main"
+
+[project.entry-points.pytest11]
+"doeunit.plugin" = "doeunit.plugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["results", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+ignore = ["B905", "E501", "E741"]
