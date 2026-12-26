@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doe-unit-test: Unit tests for experimental designs</title>
+<meta name="description" content="Finds confounding, pseudoreplication and too little power in a design table, in pytest, R or GitHub Actions.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Unit tests for experimental designs</h1>
+<p>Software tests catch mistakes before the software is used. The same can be done with an experiment: its table exists before the data do, and whether it can answer the question is a matter of arithmetic. Break the trial below and watch which tests notice.</p>
+<nav><a href="#break">Break a trial</a><a href="#own">Test your own table</a><a href="https://github.com/lunganlungpg/doe-unit-test/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/doe-unit-test">Code</a></nav>
+<section id="break"><h2>1. Break this trial</h2>
+<p>A split-plot trial: each row is a block, each group of four plots gets one nitrogen rate (darker means more), and the letters are varieties. Click a plot to lose it, or make one of the usual mistakes.</p>
+<div class="demo"><div class="c"><label>Mistake<select id="mis"><option value="none">none</option><option value="rate">one nitrogen rate per block</option><option value="swap">a rate given twice in two blocks</option><option value="gone">variety D missing at the lowest rate</option><option value="drop">only two blocks</option><option value="flood">ten plots flooded</option></select></label>
+<label>SD between whole plots <output id="sw-o"></output><input id="sw" type="range" min="0" max="1" step="0.05" value="0.4"></label>
+<label>SD between plots <output id="sr-o"></output><input id="sr" type="range" min="0.2" max="1.2" step="0.05" value="0.6"></label>
+<label>Difference to find <output id="goal-o"></output><input id="goal" type="range" min="0.4" max="3" step="0.05" value="1.25"></label></div>
+<div id="map"></div><div id="tests" style="margin-top:12px"></div><p class="note">Differences in t/ha, 80% power, 5% level. The block SD is 0.5. Degrees of freedom are Satterthwaite's.</p></div></section>
+
+<section id="own"><h2>2. Test your own table</h2>
+<p>Paste a design with one line for each measured unit. Say for every column whether it is a treatment or a group of units that share something: a block, a tray, a chamber, an animal. Nothing leaves your browser.</p>
+<div class="demo"><textarea id="txt" rows="7" spellcheck="false" aria-label="Design table" style="width:100%;font:12px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px"></textarea>
+<div class="c" id="roles" style="margin-top:8px"></div><div class="c"><label>SD between groups, if the SD between units is 1 <output id="sg-o"></output><input id="sg" type="range" min="0.1" max="2" step="0.1" value="0.5"></label><label>Interactions<select id="ia"><option value="0">none</option><option value="1">all pairs of treatments</option></select></label></div>
+<div id="res"></div><p class="note" id="rn">The example is a real classic: twenty pots, but only one chamber for each temperature.</p></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+/* model matrices with deviation coding */
+const code=(col,lev)=>col.map(x=>lev.length<2?[]:range(lev.length-1).map(j=>(x===lev[j]?1:0)-(x===lev[lev.length-1]?1:0)));
+function build(tab,terms){const n=tab[Object.keys(tab)[0]].length,lev={};for(const k in tab)lev[k]=[...new Set(tab[k])];const mat=(t,m)=>{let X=range(m).map(()=>[1]);for(const term of terms){let B=range(m).map(()=>[1]);for(const f of term){const K=code(t[f],lev[f]);B=B.map((r,i)=>r.flatMap(a=>K[i].map(b=>a*b)))}X=X.map((r,i)=>r.concat(B[i]))}return X};
+const used=[...new Set(terms.flat())];let cells=[{}];for(const f of used)cells=cells.flatMap(c=>lev[f].map(k=>({...c,[f]:k})));const grid={};for(const f of used)grid[f]=cells.map(c=>c[f]);const G=mat(grid,cells.length);
+const rows=term=>{let out=[['',[]]];const prs=f=>lev[f].flatMap((a,i)=>lev[f].slice(i+1).map(b=>[a,b]));let combos=[[]];for(const f of term)combos=combos.flatMap(c=>prs(f).map(p=>[...c,p]));return combos.map(c=>{const l=new Array(G[0].length).fill(0),q=cells.filter(z=>term.every((f,i)=>z[f]===c[i][0])).length;cells.forEach((z,g)=>{let s=1;for(let i=0;i<term.length;i++)s*=z[term[i]]===c[i][0]?1:z[term[i]]===c[i][1]?-1:0;if(s)G[g].forEach((x,j)=>l[j]+=s*x/q)});return[c.map(p=>p.join(' − ')).join(' × '),l]})};
+return{X:mat(tab,n),rows,lev}}
+/* reduced row echelon form: rank, pivots and the test for estimability */
+function echelon(A){const M=A.map(r=>r.slice()),p=M[0].length,piv=[];let r=0;for(let c=0;c<p&&r<M.length;c++){let b=r;for(let i=r;i<M.length;i++)if(Math.abs(M[i][c])>Math.abs(M[b][c]))b=i;if(Math.abs(M[b][c])<1e-9)continue;[M[r],M[b]]=[M[b],M[r]];const d=M[r][c];M[r]=M[r].map(x=>x/d);for(let i=0;i<M.length;i++)if(i!==r&&M[i][c]){const f=M[i][c];M[i]=M[i].map((x,j)=>x-f*M[r][j])}piv.push(c);r++}return{piv,R:M.slice(0,r)}}
+const estimable=(e,l)=>l.every((x,j)=>Math.abs(x-e.piv.reduce((s,c,i)=>s+l[c]*e.R[i][j],0))<1e-7);
+/* variance and Satterthwaite degrees of freedom of contrasts */
+function precision(X,groups,sd){const n=X.length,e=echelon(X),Xp=X.map(r=>e.piv.map(c=>r[c])),B=[...groups.map(g=>g.map(a=>g.map(b=>+(a===b)))),range(n).map(i=>range(n).map(j=>+(i===j)))],V=zeros(n,n);B.forEach((b,k)=>{const v=sd[k]**2;for(let i=0;i<n;i++)for(let j=0;j<n;j++)V[i][j]+=v*b[i][j]});
+const W=inv(V),WX=mul(W,Xp),C=inv(mul(T(Xp),WX)),H=mul(WX,mul(C,T(WX))),P=W.map((r,i)=>r.map((x,j)=>x-H[i][j])),PB=B.map(b=>mul(P,b)),q=B.length,M=range(q).map(i=>range(q).map(j=>{let s=0;for(let a=0;a<n;a++)for(let b=0;b<n;b++)s+=PB[i][a][b]*PB[j][b][a];return .5*s*sd[i]**2*sd[j]**2}));
+return l=>{if(!estimable(e,l))return{ok:false,df:0,se:Infinity};const lp=e.piv.map(c=>[l[c]]),a=mul(WX,mul(C,lp)).map(r=>r[0]),v=mul(T(lp),mul(C,lp))[0][0],g=B.map((b,k)=>{let s=0;for(let i=0;i<n;i++)if(a[i])for(let j=0;j<n;j++)if(b[i][j])s+=a[i]*a[j];return s*sd[k]**2});
+/* solve M x = g; without a solution the error variance is not estimable */
+const E=M.map((r,i)=>[...r,g[i]]),z=echelon2(E,q);return{ok:true,se:Math.sqrt(v),df:z?2*v*v/z.reduce((s,x,i)=>s+x*g[i],0):0}}}
+function echelon2(A,q){const M=A.map(r=>r.slice()),top=Math.max(...A.flat().map(Math.abs)),x=new Array(q).fill(0),pv=[];let r=0;for(let c=0;c<q;c++){let b=r;for(let i=r;i<q;i++)if(Math.abs(M[i][c])>Math.abs(M[b][c]))b=i;if(r>=q||Math.abs(M[b][c])<1e-8*top)continue;[M[r],M[b]]=[M[b],M[r]];const d=M[r][c];M[r]=M[r].map(v=>v/d);for(let i=0;i<q;i++)if(i!==r){const f=M[i][c];M[i]=M[i].map((v,j)=>v-f*M[r][j])}pv.push(c);r++}for(let i=r;i<q;i++)if(Math.abs(M[i][q])>1e-6*top)return null;pv.forEach((c,i)=>x[c]=M[i][q]);return x}
+/* t test: integrate over the estimated standard deviation */
+const lgam=x=>{const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-5.395239384953e-6];let y=x,t=x+5.5,s=1.000000000190015;t-=(x+.5)*Math.log(t);for(const c of g)s+=c/++y;return-t+Math.log(2.5066282746310005*s/x)};
+const Phi=x=>{const t=1/(1+.3275911*Math.abs(x)/Math.SQRT2),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x/2);return x<0?(1-y)/2:(1+y)/2};
+function reject(q,df,nc){const k=300,hi=1+7/Math.sqrt(df)+2/df,lk=Math.log(2)+df/2*Math.log(df/2)-lgam(df/2);let s=0;for(let i=1;i<k;i++){const x=hi*(i/k)**(df<2?3:1),dx=df<2?3*hi*(i/k)**2/k:hi/k;s+=(i%2?4:2)/3*dx*Math.exp(lk+(df-1)*Math.log(x)-df*x*x/2)*(Phi(nc-q*x)+Phi(-nc-q*x))}return s}
+const memo={};function factor(df){if(!(df>0))return Infinity;df=Math.max(1,df);const key=df.toFixed(2);if(memo[key])return memo[key];let a=0,b=700;for(let i=0;i<50;i++){const m=(a+b)/2;reject(m,df,0)>.05?a=m:b=m}const q=a;a=0;b=2000;for(let i=0;i<50;i++){const m=(a+b)/2;reject(q,df,m)<.8?a=m:b=m}return memo[key]=a}
+const table=(id,rows)=>{$(id).innerHTML='<table><tr><th>Test</th><th>Result</th><th style="text-align:left;padding-left:14px">Why</th></tr>'+rows.map(([n,ok,t])=>`<tr><td>${n}</td><td style="font-weight:600;color:var(${ok?'--s3':'--s2'})">${ok?'✓ pass':'✗ fail'}</td><td style="text-align:left;padding-left:14px">${t}</td></tr>`).join('')+'</table>'};
+/* 1. the split plot */
+const lost=new Set(),N=['low','medium','high'];let plan=[];
+function plant(){const u=rng(4),m=$('mis').value;lost.clear();plan=range(4).map(b=>{const o=shuffle([0,1,2],u);return range(3).flatMap(w=>{const v=shuffle([0,1,2,3],u);return v.map(k=>({b,w,r:m==='rate'?[0,1,2,1][b]:m==='swap'&&b<2?[[0,0,1],[2,2,1]][b][w]:o[w],v:k}))})});
+if(m==='gone')plan.forEach((r,i)=>r.forEach((p,j)=>{if(p.r===0&&p.v===3)lost.add(i*12+j)}));if(m==='drop')range(24).forEach(i=>lost.add(i+24));if(m==='flood')shuffle(range(48),u).slice(0,10).forEach(i=>lost.add(i));test()}
+function test(){out('sw',fmt(val('sw')));out('sr',fmt(val('sr')));out('goal',fmt(val('goal')));
+field('map',4,12,(r,c)=>{const p=plan[r][c];return lost.has(r*12+c)?null:{t:'ABCD'[p.v],a:[.12,.42,.8][p.r],b:'',title:`block ${r+1}, nitrogen ${N[p.r]}, variety ${'ABCD'[p.v]}`}},(r,c)=>{const k=r*12+c;lost.has(k)?lost.delete(k):lost.add(k);test()},620);
+const u=plan.flat().filter((_,i)=>!lost.has(i));if(u.length<14){table('tests',[['Enough plots',false,`${u.length} plots are left for 12 means`]]);return}
+const tab={nitrogen:u.map(p=>N[p.r]),variety:u.map(p=>'ABCD'[p.v])},terms=[['nitrogen'],['variety'],['nitrogen','variety']],D=build(tab,terms),e=echelon(D.X),p=D.X[0].length,g=[u.map(x=>x.b),u.map(x=>x.b*3+x.w)],sd=[.5,Math.max(.001,val('sw')),val('sr')];
+const full=precision(D.X,g,sd),naive=precision(D.X,[],[val('sr')]),rows=[],goal=val('goal');
+rows.push(['Matrix has full rank',e.piv.length===p,`${e.piv.length} of ${p} columns are independent`]);
+const worst=(f,t)=>D.rows(t).map(([n,l])=>[n,f(l)]).reduce((a,b)=>b[1].se*factor(b[1].df)>a[1].se*factor(a[1].df)?b:a);
+for(const t of terms.slice(0,2)){const all=D.rows(t).map(([n,l])=>[n,full(l)]),bad=all.filter(x=>!x[1].ok),nm=t[0][0].toUpperCase()+t[0].slice(1);rows.push([nm+': comparisons estimable',!bad.length,bad.length?`${bad.map(x=>x[0]).slice(0,3).join(', ')} cannot be estimated`:`all ${all.length}`]);
+const w=worst(full,t),df=Math.min(...all.map(x=>x[1].df)),k=worst(naive,t);rows.push([nm+': error degrees of freedom ≥ 5',df>=4.999,bad.length?'some comparisons cannot be estimated at all':df?`${fmt(df,1)}`:'the error variance cannot be estimated']);
+const m=w[1].se*factor(w[1].df),q=k[1].se*factor(k[1].df);rows.push([nm+`: finds ${fmt(goal)}`,m<=goal,`${Number.isFinite(m)?'finds '+fmt(m):'finds nothing'}${t[0]==='nitrogen'?`; ${Number.isFinite(q)?fmt(q)+' if whole plots are forgotten':'the same if whole plots are forgotten'}`:''}`])}
+table('tests',rows)}
+/* 2. own table */
+let cols=[];function read(){const L=$('txt').value.trim().split(/\r?\n/).map(r=>r.split(/[,;\t]/).map(x=>x.trim()));cols=L[0]||[];const old={};cols.forEach((c,i)=>{const s=$('role'+i);if(s)old[s.dataset.n]=s.value});const guess=c=>/^(block|rep|chamber|tray|plot|pot|animal|pen|field|site|batch|day|unit|bench|plate)/i.test(c)?'group':'treat';
+$('roles').innerHTML=cols.map((c,i)=>`<label>${c.replace(/[<&]/g,'')}<select id="role${i}" data-n="${c.replace(/["<&]/g,'')}">${[['treat','treatment'],['group','group of units'],['no','ignore']].map(([v,t])=>`<option value="${v}"${(old[c]||guess(c))===v?' selected':''}>${t}</option>`).join('')}</select></label>`).join('');cols.forEach((_,i)=>$('role'+i).oninput=own);own()}
+function own(){out('sg',fmt(val('sg'),1));const L=$('txt').value.trim().split(/\r?\n/).slice(1).map(r=>r.split(/[,;\t]/).map(x=>x.trim())).filter(r=>r.length===cols.length),role=cols.map((_,i)=>$('role'+i)?.value),tr=cols.map((_,i)=>i).filter(i=>role[i]==='treat'&&new Set(L.map(r=>r[i])).size>1),gr=cols.map((_,i)=>i).filter(i=>role[i]==='group'&&new Set(L.map(r=>r[i])).size>1);
+if(!tr.length||L.length<3||L.length>200){table('res',[['Table can be read',false,L.length>200?'the page stops at 200 units; use the Python package':'it needs a header, at least three units and a treatment with two levels']]);return}
+const tab={};tr.forEach(i=>tab[cols[i]]=L.map(r=>r[i]));const f=tr.map(i=>cols[i]),terms=f.map(x=>[x]);if($('ia').value==='1')f.forEach((a,i)=>f.slice(i+1).forEach(b=>terms.push([a,b])));const D=build(tab,terms);if(D.X[0].length>60){table('res',[['Table can be read',false,'more than 60 coefficients; use the Python package']]);return}
+const p=precision(D.X,gr.map(i=>L.map(r=>r[i])),[...gr.map(()=>val('sg')),1]),e=echelon(D.X),rows=[['Matrix has full rank',e.piv.length===D.X[0].length,`${e.piv.length} of ${D.X[0].length} columns are independent`]];
+for(const t of terms){const n=t.join(' × ').replace(/[<&]/g,''),all=D.rows(t).map(([a,l])=>[a,p(l)]),bad=all.filter(x=>!x[1].ok),df=Math.min(...all.map(x=>x[1].df));rows.push([n+': estimable',!bad.length,bad.length?`${bad.length} of ${all.length} comparisons cannot be estimated`:all.length>1?`all ${all.length} comparisons`:'the one comparison']);if(!bad.length){const m=Math.max(...all.map(x=>x[1].se*factor(x[1].df)));rows.push([n+': error degrees of freedom ≥ 5',df>=4.999,df?`${fmt(df,1)}${Number.isFinite(m)?`; finds differences of ${fmt(m)} SD`:''}`:'no error variance can be estimated: units in one group are not replicates'])}}table('res',rows)}
+$('txt').value='temperature,chamber\n'+range(20).map(i=>i<10?'cold,left':'warm,right').join('\n');
+$('mis').oninput=plant;$('txt').oninput=read;$('sg').oninput=own;$('ia').oninput=own;live(['sw','sr','goal'],()=>plan.length?test():plant());read();
+</script>
+</body>
+</html>
