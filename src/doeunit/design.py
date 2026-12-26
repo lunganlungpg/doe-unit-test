@@ -16,19 +16,40 @@ class DesignError(AssertionError):
 
 
 def read_table(path: str | Path) -> dict[str, np.ndarray]:
-    """Read a CSV file. Columns of numbers become covariates, all others factors."""
+    """Read a CSV file. Columns of numbers become covariates, all others factors.
+
+    A plan has no gaps, so an empty cell is an error. So is "NA" in a column of numbers: it would
+    turn a covariate into a factor with one level for each number.
+    """
     with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if not rows:
         raise ValueError(f"{path} has no rows")
+    if None in rows[0] or any(None in r for r in rows):
+        raise ValueError(f"{path} has a line with more cells than the header")
     table = {}
     for name in rows[0]:
-        column = [r[name].strip() for r in rows]
-        try:
-            table[name.strip()] = np.array([float(x) for x in column])
-        except ValueError:
-            table[name.strip()] = np.array(column)
+        column = [(r[name] or "").strip() for r in rows]
+        gap = [i for i, x in enumerate(column, 2) if not x]
+        if gap:
+            raise ValueError(f"{path}, line {gap[0]}: '{name.strip()}' is empty")
+        number = [_number(x) for x in column]
+        missing = [i for i, x in enumerate(column, 2) if x.lower() in ("na", "nan", "-", ".")]
+        if missing and any(x is not None for x in number):
+            raise ValueError(
+                f"{path}, line {missing[0]}: '{name.strip()}' is a column of numbers, "
+                f"but this cell says '{column[missing[0] - 2]}'"
+            )
+        table[name.strip()] = np.array(column if None in number else number)
     return table
+
+
+def _number(text: str) -> float | None:
+    try:
+        x = float(text)
+    except ValueError:
+        return None
+    return x if np.isfinite(x) else None
 
 
 def expand(formula: str) -> list[tuple[str, ...]]:
