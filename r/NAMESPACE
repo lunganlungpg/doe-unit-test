@@ -1,0 +1,3 @@
+export(contrast_df, contrast_variance, detectable, expect_detects, expect_error_df,
+       expect_estimable, expect_full_rank, incidence)
+importFrom(stats, pt, qt, uniroot)

@@ -1,0 +1,8 @@
+Package: doeunit
+Title: Unit Tests for Experimental Designs
+Version: 0.1.0
+Authors@R: person("Lunganlung", "P. G.", role = c("aut", "cre"), email = "227372907+lunganlungpg@users.noreply.github.com")
+Description: Checks a planned experiment before it starts: estimability, aliasing, error degrees of freedom and detectable differences under a linear mixed model.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports: stats
